@@ -37,19 +37,18 @@ bazel_dep(name = "grpc", version = "1.84.0")
 bazel_dep(name = "hiredis", version = "1.3.0")
 bazel_dep(name = "imgui", version = "1.92.2")
 bazel_dep(name = "nlohmann_json", version = "3.12.0.bcr.2")
-bazel_dep(name = "platforms", version = "1.1.0")  # rules_qt need it
 bazel_dep(name = "protobuf", version = "36.2")
-bazel_dep(name = "rules_cc", version = "0.2.26")
+bazel_dep(name = "rules_cc", version = "0.2.29")
 
 # 覆盖率清单不采集 module_interfaces, 模块代码虽然已插桩, 仍会被报告的文件过滤丢掉
 single_version_override(
     module_name = "rules_cc",
     patch_strip = 1,
     patches = ["//build_defs/patches:rules_cc_coverage_modules.patch"],
-    version = "0.2.26",
+    version = "0.2.29",
 )
 
-bazel_dep(name = "rules_foreign_cc", version = "0.16.0")
+bazel_dep(name = "rules_foreign_cc", version = "0.17.0")
 bazel_dep(name = "spdlog", version = "1.17.0")
 
 # 第三方自己声明的 layering_check / parse_headers 会被 --process_headers_in_dependencies 一起
@@ -74,11 +73,13 @@ local_path_override(
     path = "third_party/imgui/backends",
 )
 
-bazel_dep(name = "toolchains_llvm", version = "1.11.2")
+bazel_dep(name = "toolchains_llvm", version = "1.14.0")
 
 # Configure and register the toolchain.
 llvm = use_extension("@toolchains_llvm//toolchain/extensions:llvm.bzl", "llvm")
 llvm.toolchain(
+    linker = {"": "mold"},
+    linker_version = "2.42.1",
     llvm_version = "22.1.8",
     stdlib = {"linux-x86_64": "stdc++"},
 )
@@ -175,20 +176,11 @@ git_override(
 # Qt6
 #-------------------------------------------------------------------------------------
 
-bazel_dep(name = "rules_qt", version = "0.0.7")
+bazel_dep(name = "rules_qt", version = "0.0.8")
 
 qt = use_extension("@rules_qt//extension:qt.bzl", "fetch")
-qt.install(
-    name = "qt_linux_x86_64",
-    build_file = "@rules_qt//extension:qt/6.8.3/linux_x86_64.BUILD",
-    os = "linux_x86_64",
-    version = "6.8.3",
-)
+qt.install(version = "6.8.3")
 use_repo(qt, "qt_linux_x86_64")
-
-register_toolchains(
-    "@rules_qt//tools:all",
-)
 
 #-------------------------------------------------------------------------------------
 # Node.js

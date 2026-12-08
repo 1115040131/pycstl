@@ -1,5 +1,11 @@
 load("@rules_foreign_cc//foreign_cc:defs.bzl", "cmake")
 
+# toolchains_llvm 把 mold 下载后重命名成二进制 bin/linker_<N>, 只对 Linux 有意义。
+CMAKE_LINKER_ARGS = select({
+    "@bazel_tools//src/conditions:linux": ["-DCMAKE_LINKER=linker_0"],
+    "//conditions:default": [],
+})
+
 # CI 无显示器,需要 console 构建(--define=sdl3_console=true,见 .bazelrc 的 build:ci)。
 config_setting(
     name = "console_build",
@@ -9,18 +15,26 @@ config_setting(
 # sdl3
 cmake(
     name = "sdl3",
+    # SDL_STATIC: cmake/sdlcommands.cmake 的 sdl_sources() 会把每个源文件同时挂到
+    #   SDL3-shared 和 SDL3-static, 只取 shared 时静态库等于让 500+ 个 .c 白编一遍。
+    # SDL_TESTS / SDL_TEST_LIBRARY: SDL_TESTS 默认跟随 SDL3_MAINPROJECT(在 foreign_cc
+    #   下恒为 ON), test/ 里 126 个可执行文件都会进默认构建目标。
+    cache_entries = {
+        "SDL_STATIC": "OFF",
+        "SDL_TEST_LIBRARY": "OFF",
+        "SDL_TESTS": "OFF",
+    },
     # SDL_UNIX_CONSOLE_BUILD 只压制"X11/Wayland 全无"那个最终报错(macros.cmake:414),
     # 压不住 3.4 新增的 SDL_missing_dependency —— 只要宿主机有 libx11-dev+libxext-dev,
     # 9 个 X11 子特性就会逐个要求对应的扩展 dev 包, 缺一个就 FATAL。console 构建本来
     # 就不开窗, 直接把 X11 整个关掉, 与 runner 镜像装了什么彻底解耦。
-    cache_entries = select({
-        ":console_build": {
-            "SDL_UNIX_CONSOLE_BUILD": "ON",
-            "SDL_X11": "OFF",
-        },
-        "//conditions:default": {},
+    generate_args = ["-GNinja"] + CMAKE_LINKER_ARGS + select({
+        ":console_build": [
+            "-DSDL_UNIX_CONSOLE_BUILD=ON",
+            "-DSDL_X11=OFF",
+        ],
+        "//conditions:default": [],
     }),
-    generate_args = ["-GNinja"],
     lib_source = "@sdl3//:all_srcs",
     out_shared_libs = [
         "libSDL3.so",
@@ -43,6 +57,8 @@ cmake(
         "SDLIMAGE_AVIF": "OFF",
         "SDLIMAGE_TIF": "OFF",
         "SDLIMAGE_WEBP": "OFF",
+        # SAMPLES 默认跟随根工程, 会编 showimage 等示例
+        "SDLIMAGE_SAMPLES": "OFF",
     },
     generate_args = ["-GNinja"],
     lib_source = "@sdl3_image//:all_srcs",
@@ -66,6 +82,9 @@ cmake(
         "SDLMIXER_MOD": "OFF",
         "SDLMIXER_OPUS": "OFF",
         "SDLMIXER_WAVPACK": "OFF",
+        # 示例(playmus/playwave)要 find_package(SDL3 COMPONENTS SDL3_test), 而
+        # SDL_TEST_LIBRARY 已关; 示例本身也用不到, 直接不编
+        "SDLMIXER_SAMPLES": "OFF",
     },
     generate_args = ["-GNinja"],
     lib_source = "@sdl3_mixer//:all_srcs",
@@ -80,7 +99,11 @@ cmake(
 
 cmake(
     name = "sdl3_ttf",
-    cache_entries = {"SDLTTF_VENDORED": "ON"},
+    cache_entries = {
+        "SDLTTF_VENDORED": "ON",
+        # SAMPLES 默认跟随根工程, 会编 glfont/showfont/testapp 等示例
+        "SDLTTF_SAMPLES": "OFF",
+    },
     generate_args = ["-GNinja"],
     lib_source = "@sdl3_ttf//:all_srcs",
     out_shared_libs = [
