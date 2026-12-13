@@ -1,9 +1,22 @@
 load("@rules_foreign_cc//foreign_cc:defs.bzl", "cmake")
 
+# toolchains_llvm 把 mold 下载后重命名成二进制 bin/linker_<N>, 只对 Linux 有意义。
+CMAKE_LINKER_ARGS = select({
+    "@bazel_tools//src/conditions:linux": ["-DCMAKE_LINKER=linker_0"],
+    "//conditions:default": [],
+})
+
 cmake(
     name = "sdl2",
-    cache_entries = {"SDL_STATIC_ENABLED_BY_DEFAULT": "OFF"},
-    generate_args = ["-GNinja"],
+    # SDL2 的 CMakeLists 在 option() 之前无条件 set(SDL_STATIC_ENABLED_BY_DEFAULT ON),
+    # 目录作用域的普通变量会盖掉 -D 传进来的同名缓存项, 所以只能直接关 SDL_STATIC。
+    # SDL_TEST 是 SDL2_test 静态库(默认 ON); SDL_TESTS 本就默认 OFF, 一并写明。
+    cache_entries = {
+        "SDL_STATIC": "OFF",
+        "SDL_TEST": "OFF",
+        "SDL_TESTS": "OFF",
+    },
+    generate_args = ["-GNinja"] + CMAKE_LINKER_ARGS,
     # vendored 的 SDL2_image/SDL2_ttf 等上游头内部用引号引 "SDL.h",而 SDL.h 在
     # 另一个 cmake 输出目录下,必须把 include/SDL2 直接放进搜索路径。foreign_cc 的
     # cmake() 没有 strip_include_prefix,所以这里只能保留 includes。
@@ -32,6 +45,7 @@ cmake(
         "SDL2IMAGE_AVIF": "OFF",
         "SDL2IMAGE_TIF": "OFF",
         "SDL2IMAGE_WEBP": "OFF",
+        "SDL2IMAGE_SAMPLES": "OFF",
     },
     generate_args = ["-GNinja"],
     lib_source = "@sdl2_image//:all_srcs",
@@ -59,6 +73,7 @@ cmake(
         "SDL2MIXER_MOD": "OFF",
         "SDL2MIXER_OPUS": "OFF",
         "SDL2MIXER_WAVPACK": "OFF",
+        "SDL2MIXER_SAMPLES": "OFF",
     },
     generate_args = ["-GNinja"],
     lib_source = "@sdl2_mixer//:all_srcs",
@@ -79,7 +94,10 @@ cmake(
 
 cmake(
     name = "sdl2_ttf",
-    cache_entries = {"SDL2TTF_VENDORED": "ON"},
+    cache_entries = {
+        "SDL2TTF_VENDORED": "ON",
+        "SDL2TTF_SAMPLES": "OFF",
+    },
     generate_args = ["-GNinja"],
     lib_source = "@sdl2_ttf//:all_srcs",
     out_shared_libs = select({
