@@ -1,3 +1,4 @@
+grpcio
 mysql-connector-python
 redis
 requests

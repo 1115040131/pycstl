@@ -3,7 +3,7 @@ const protoLoader = require('@grpc/proto-loader')
 
 const PROTO_PATH = 'chat/server/proto/verify.proto'
 const packageDefinition = protoLoader.loadSync(PROTO_PATH, {
-    KeepCase: true, longs: String, enum: String, defaults: true, oneofs: true
+    keepCase: true, longs: String, enum: String, defaults: true, oneofs: true
 })
 
 const protoDescriptor = grpc.loadPackageDefinition(packageDefinition)

@@ -4,6 +4,7 @@ load("@grpc//bazel:python_rules.bzl", "py_grpc_library")
 load("@protobuf//bazel:cc_proto_library.bzl", "cc_proto_library")
 load("@protobuf//bazel:proto_library.bzl", "proto_library")
 load("@protobuf//bazel:py_proto_library.bzl", "py_proto_library")
+load("@pycstl_deps//:requirements.bzl", "requirement")
 
 package(default_visibility = ["//chat/server:__subpackages__"])
 
@@ -62,6 +63,8 @@ py_proto_library(
 py_grpc_library(
     name = "status_py_grpc",
     srcs = ["status_proto"],
+    # 运行时用 pip 的预编译 grpcio, 不在 Bazel 里编 cygrpc(它无条件依赖 xds, 会挡住 grpc_no_xds)
+    grpc_library = requirement("grpcio"),
     deps = ["status_py_proto"],
 )
 

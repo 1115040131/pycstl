@@ -10,6 +10,10 @@ import mysql.connector
 from mysql.connector import Error
 
 
+# gRPC 调用超时(秒): 服务没起来时让测试失败退出, 而不是一直挂着
+RPC_TIMEOUT_S = 5
+
+
 class ErrorCode(Enum):
     kSuccess = 0
 
