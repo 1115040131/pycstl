@@ -18,6 +18,7 @@ py_test(
     ],
     imports = ["."],
     deps = [
+        requirement("grpcio"),
         requirement("mysql-connector-python"),
         requirement("redis"),
         requirement("requests"),

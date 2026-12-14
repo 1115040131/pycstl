@@ -72,9 +72,12 @@ async function GetVerifyCode(call, callback) {
 function main() {
     var server = new grpc.Server();
     server.addService(verify_proto.VerifyService.service, { GetVerifyCode: GetVerifyCode });
-    server.bindAsync('0.0.0.0:50051', grpc.ServerCredentials.createInsecure(), () => {
-        // server.start();
-        console.log('grpc server started')
+    server.bindAsync('0.0.0.0:50051', grpc.ServerCredentials.createInsecure(), (err, port) => {
+        if (err) {
+            console.error('grpc server bind failed:', err);
+            process.exit(1);
+        }
+        console.log('grpc server started on port', port)
     });
 }
 

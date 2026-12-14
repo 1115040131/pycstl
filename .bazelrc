@@ -52,6 +52,10 @@ build --host_per_file_copt=external/.*@-w
 # Use -isystem for external headers so the compiler ignores warnings from them
 build --features=external_include_paths
 
+# grpc 参考 TensorFlow 的做法: Python 端走 pip 的 grpcio, C++ 端裁掉 xds/ares
+build --define=grpc_no_xds=true
+build --define=grpc_no_ares=true
+
 #-------------------------------------------------------------------------------------
 # Environment
 #-------------------------------------------------------------------------------------
